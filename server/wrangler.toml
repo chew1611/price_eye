@@ -1,0 +1,6 @@
+name = "priceeye-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Secrets are set with `npx wrangler secret put GEMINI_API_KEY` and
+# `npx wrangler secret put TAVILY_API_KEY`. Never put keys in this file.
