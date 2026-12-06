@@ -27,6 +27,6 @@ class ApiKeys {
 
   // ── fallback constants ──────────────────────────────────────────────
   // Replace these with your real keys before running or building.
-  static const String _fallbackGroqKey = 'your_groq_api_key_here';
+  static const String _fallbackGroqKey = 'gsk_lWlTGxRIDTjDiN6GSmd0WGmd0WGdyb3FYuNtNP4RVRiMdfIcXrF3qWfiH';
   static const String _fallbackTavilyKey = 'your_tavily_api_key_here';
 }
