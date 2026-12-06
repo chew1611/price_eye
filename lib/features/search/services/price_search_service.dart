@@ -1,4 +1,4 @@
-import '../../../core/services/tavily_service.dart';
+import '../../../core/services/tavily_direct_service.dart';
 import '../../../core/utils/price_parser.dart';
 import '../models/price_result.dart';
 
@@ -8,9 +8,9 @@ import '../models/price_result.dart';
 /// filtering happen in [PriceComparisonService], and the result screen must
 /// remain useful even when only some listings state a price.
 class PriceSearchService {
-  PriceSearchService({required TavilyService tavily}) : _tavily = tavily;
+  PriceSearchService({required TavilyDirectService tavily}) : _tavily = tavily;
 
-  final TavilyService _tavily;
+  final TavilyDirectService _tavily;
 
   Future<List<PriceResult>> searchProduct({
     required String brand,

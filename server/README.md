@@ -1,21 +1,26 @@
-# PriceEye Worker
+﻿# PriceEye Worker
 
-The Cloudflare Worker keeps the Gemini and Tavily API keys out of the APK.
+This backend keeps the Tavily key out of the APK and runs image identification.
+
+## What it uses
+- **Image identification:** Groq Vision API (free tier) via `GROQ_API_KEY`
+- **Shop/listing search:** Tavily via `TAVILY_API_KEY`
+- **Exchange rate:** open.er-api.com (no key)
 
 ## Routes
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/identify` | Gemini product recognition |
+| `POST` | `/identify` | Identify product from image (Groq vision model) |
 | `POST` | `/search` | Tavily listing search |
-| `GET` | `/rate` | USD → MMK rate from open.er-api.com |
+| `GET` | `/rate` | USD -> MMK rate from open.er-api.com |
 
 ## Setup
 
 ```bash
 npm install
 npx wrangler login
-npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put GROQ_API_KEY
 npx wrangler secret put TAVILY_API_KEY
 npx wrangler deploy
 ```
@@ -36,12 +41,15 @@ npx wrangler dev --local
 For secrets locally, create `.dev.vars` (ignored by git):
 
 ```text
-GEMINI_API_KEY=...
+GROQ_API_KEY=...
 TAVILY_API_KEY=...
 ```
 
 Then run the app against `http://10.0.2.2:8787` on the Android emulator or
 `http://localhost:8787` on macOS/web.
+
+## Groq key
+Create a free API key at https://console.groq.com/keys and set it as `GROQ_API_KEY`.
 
 ## Request/response shapes
 
@@ -73,22 +81,6 @@ Response:
 { "query": "Samsung Galaxy A54 SM-A546E Myanmar price MMK shop" }
 ```
 
-Response:
-
-```json
-{
-  "results": [
-    {
-      "title": "Samsung Galaxy A54 128GB",
-      "url": "https://shop.example/a54",
-      "content": "Now 1,500,000 MMK",
-      "published_date": "2026-12-01",
-      "score": 0.91
-    }
-  ]
-}
-```
-
 ### `GET /rate`
 
 ```json
@@ -102,8 +94,6 @@ Response:
 ```
 
 ## Tests
-
-The Worker tests stub `fetch`, so they do not need network access or secrets:
 
 ```bash
 node --test

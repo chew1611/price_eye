@@ -10,8 +10,8 @@ void main() {
     );
 
     expect(find.text('PriceEye'), findsOneWidget);
-    expect(find.text('Snap it. Know the price.'), findsOneWidget);
+    expect(find.text('Find a cheaper price'), findsOneWidget);
+    expect(find.text('Upload image'), findsOneWidget);
     expect(find.text('Take a photo'), findsOneWidget);
-    expect(find.text('Choose from gallery'), findsOneWidget);
   });
 }

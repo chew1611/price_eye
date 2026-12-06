@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,12 +12,6 @@ void main() {
   test(
     'sends an image to the Worker and returns product recognition',
     () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'priceeye-image-',
-      );
-      final image = File('${directory.path}/product.png');
-      await image.writeAsBytes([1, 2, 3]);
-
       final client = MockClient((request) async {
         expect(request.method, 'POST');
         expect(request.url.toString(), 'https://api.test/identify');
@@ -36,14 +30,13 @@ void main() {
         api: ApiClient(baseUrl: 'https://api.test', client: client),
       );
       final product = await service.identifyProduct(
-        imagePath: image.path,
+        imageBytes: Uint8List.fromList([1, 2, 3]),
+        mimeType: 'image/png',
         userMessage: 'Which model is this?',
       );
 
       expect(product['brand'], 'Samsung');
       expect(product['product_name'], 'Galaxy A54');
-
-      await directory.delete(recursive: true);
     },
   );
 }

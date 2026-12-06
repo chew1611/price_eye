@@ -30,7 +30,7 @@ class ApiClient {
     : _baseUrl = _withoutTrailingSlash(baseUrl),
       _client = client ?? http.Client();
 
-  static const Duration _timeout = Duration(seconds: 45);
+  static const Duration _timeout = Duration(seconds: 30);
 
   final String _baseUrl;
   final http.Client _client;
@@ -61,12 +61,14 @@ class ApiClient {
     try {
       response = await request().timeout(_timeout);
     } on TimeoutException {
-      throw const ApiException(
-        'The PriceEye server took too long to respond. Please try again.',
+      throw ApiException(
+        'The PriceEye server at $_baseUrl took too long to respond. '
+        'Check the server URL in Settings.',
       );
     } on http.ClientException {
-      throw const ApiException(
-        'Could not reach the PriceEye server. Check your connection and try again.',
+      throw ApiException(
+        'Could not reach the PriceEye server at $_baseUrl. '
+        'Check your connection and the server URL in Settings.',
       );
     }
 

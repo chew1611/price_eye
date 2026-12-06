@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:testing/core/services/tavily_service.dart';
+import 'package:testing/core/services/tavily_direct_service.dart';
 import 'package:testing/core/utils/price_parser.dart';
 import 'package:testing/features/search/services/price_search_service.dart';
 
-class _FakeTavilyService extends TavilyService {
+class _FakeTavilyService extends TavilyDirectService {
   _FakeTavilyService(this._results);
 
   final List<Map<String, dynamic>> _results;

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'api_client.dart';
 
@@ -10,26 +10,19 @@ class GeminiService {
   final ApiClient _api;
 
   Future<Map<String, dynamic>> identifyProduct({
-    required String imagePath,
+    required Uint8List imageBytes,
+    required String mimeType,
     String userMessage = '',
   }) async {
-    final file = File(imagePath);
-    if (!await file.exists()) {
-      throw const ApiException(
-        'The selected image could not be read. Please choose another photo.',
-      );
-    }
-
-    final bytes = await file.readAsBytes();
-    if (bytes.isEmpty) {
+    if (imageBytes.isEmpty) {
       throw const ApiException(
         'The selected image is empty. Please choose another photo.',
       );
     }
 
     return _api.postJson('/identify', {
-      'imageBase64': base64Encode(bytes),
-      'mimeType': mimeTypeForPath(imagePath),
+      'imageBase64': base64Encode(imageBytes),
+      'mimeType': mimeType.isEmpty ? 'image/jpeg' : mimeType,
       'userMessage': userMessage,
     });
   }

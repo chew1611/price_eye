@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/app_theme.dart';
 import 'features/home/screens/home_screen.dart';
 
-void main() {
-  runApp(const ProviderScope(child: PriceEyeApp()));
+/// Serverless entry point for PriceEye.
+/// No Worker URL or PRICEEYE_API_BASE is required - all APIs are called directly from Flutter.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  runApp(
+    const ProviderScope(
+      child: PriceEyeApp(),
+    ),
+  );
 }
 
 class PriceEyeApp extends StatelessWidget {
@@ -17,11 +26,13 @@ class PriceEyeApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0E7C66),
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
         ),
+        scaffoldBackgroundColor: AppColors.background,
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: HomeScreen(),
     );
   }
 }

@@ -1,6 +1,6 @@
-const GEMINI_MODEL = 'gemini-2.0-flash';
-const GEMINI_URL =
-  `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+// Groq vision API (free tier, OpenAI-compatible). Works well as a Gemini alternative.
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 const TAVILY_URL = 'https://api.tavily.com/search';
 const RATE_URL = 'https://open.er-api.com/v6/latest/USD';
 
@@ -16,10 +16,10 @@ Return ONLY a JSON object with exactly these keys:
   "brand": "the manufacturer/brand, or an empty string",
   "product_name": "the product name without the brand, or an empty string",
   "model": "the model number printed on the product or packaging, or an empty string",
-  "capacity": "storage/size such as 128GB when clearly visible, or an empty string"
+  "capacity": "storage/size such as 128GB when clearly visible, or an empty string",
+  "confidence": "high, medium, or low"
 }
-Do not invent a model number. If the photo is unclear, use empty strings and
-set "confidence" to "low".`;
+Do not invent a model number. If the photo is unclear, use empty strings and set confidence to "low".`;
 
 export default {
   async fetch(request, env) {
@@ -49,8 +49,8 @@ export default {
 };
 
 async function handleIdentify(request, env) {
-  if (!env.GEMINI_API_KEY) {
-    return json({ error: 'GEMINI_API_KEY is not configured.' }, 500);
+  if (!env.GROQ_API_KEY) {
+    return json({ error: 'GROQ_API_KEY is not configured.' }, 500);
   }
 
   const body = await readJson(request);
@@ -68,52 +68,52 @@ async function handleIdentify(request, env) {
     ? `${IDENTIFY_PROMPT}\n\nThe user added: ${userMessage}`
     : IDENTIFY_PROMPT;
 
-  const geminiResponse = await fetch(
-    `${GEMINI_URL}?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: 'user',
-            parts: [
-              { text: prompt },
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: imageBase64,
-                },
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
+  const groqResponse = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${env.GROQ_API_KEY}`,
     },
-  );
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            {
+              type: 'image_url',
+              image_url: { url: `data:${mimeType};base64,${imageBase64}` },
+            },
+          ],
+        },
+      ],
+      temperature: 0.1,
+      max_tokens: 300,
+    }),
+  });
 
-  if (!geminiResponse.ok) {
-    const detail = await readError(geminiResponse);
+  if (!groqResponse.ok) {
+    const detail = await readError(groqResponse);
     return json(
       {
         error: detail
-          ? `Gemini request failed: ${detail}`
-          : 'Gemini request failed.',
+          ? `Image identification failed: ${detail}`
+          : 'Image identification failed.',
       },
       502,
     );
   }
 
-  const data = await geminiResponse.json();
-  const text = extractGeminiText(data);
+  const data = await groqResponse.json();
+  const text = extractAiText(data);
   const product = parseJsonObject(text);
 
   if (!product) {
-    return json({ error: 'Gemini returned an unreadable product.' }, 502);
+    return json(
+      { error: 'Could not identify the product from this photo. Try a clearer image.' },
+      502,
+    );
   }
 
   return json({
@@ -225,13 +225,19 @@ async function readJson(request) {
   }
 }
 
-function extractGeminiText(data) {
-  const parts = data?.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return '';
-  return parts
-    .map((part) => (typeof part?.text === 'string' ? part.text : ''))
-    .join('\n')
-    .trim();
+function extractAiText(data) {
+  if (typeof data === 'string') return data.trim();
+  if (!data || typeof data !== 'object') return '';
+
+  // Groq/OpenAI-style chat completion response.
+  const choice = data?.choices?.[0]?.message?.content;
+  if (typeof choice === 'string') return choice.trim();
+
+  // Fallback shapes.
+  if (typeof data.response === 'string') return data.response.trim();
+  if (typeof data.result === 'string') return data.result.trim();
+
+  return '';
 }
 
 function parseJsonObject(text) {

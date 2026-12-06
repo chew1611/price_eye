@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/services/exchange_rate_service.dart';
-import '../../../core/utils/price_parser.dart';
-import '../models/price_result.dart';
+import 'package:testing/core/config/api_keys.dart';
+import 'package:testing/core/services/exchange_rate_direct_service.dart';
+import 'package:testing/core/theme/app_theme.dart';
+import 'package:testing/core/utils/price_parser.dart';
+import 'package:testing/core/providers.dart';
+import 'package:testing/features/search/models/price_result.dart';
 
 /// Shows the identified product and the verified shop listings.
 ///
@@ -30,7 +33,7 @@ class PriceResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rateAsync = ref.watch(exchangeRateProvider);
-    final rate = rateAsync.asData?.value;
+    final rate = rateAsync.value;
 
     final sorted = [...results];
     if (rate != null) {
@@ -40,7 +43,12 @@ class PriceResultScreen extends ConsumerWidget {
             .compareTo(b.amountInMmk(rate.mmkPerUsd)),
       );
     } else {
-      sorted.sort((a, b) => a.amount!.compareTo(b.amount!));
+      sorted.sort((a, b) {
+        if (a.currency == b.currency) return a.amount!.compareTo(b.amount!);
+        if (a.currency == PriceParser.mmk) return -1;
+        if (b.currency == PriceParser.mmk) return 1;
+        return a.amount!.compareTo(b.amount!);
+      });
     }
 
     return Scaffold(
@@ -57,7 +65,21 @@ class PriceResultScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           if (sorted.isEmpty)
             const _EmptyResults()
-          else
+          else ...[
+            Text(
+              'Cheaper options from shops',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Prices shown in MMK and USD when exchange rate is available.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 12),
             for (var i = 0; i < sorted.length; i++) ...[
               _ResultCard(
                 result: sorted[i],
@@ -66,6 +88,7 @@ class PriceResultScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
             ],
+          ],
           if (rate != null)
             _RateFooter(rate: rate)
           else if (rateAsync.hasError)
@@ -96,9 +119,11 @@ class _ProductHeader extends StatelessWidget {
         .where((part) => part.trim().isNotEmpty)
         .join(' ');
 
-    return Card(
-      color: theme.colorScheme.primaryContainer,
-      elevation: 0,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppColors.primaryGradient,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -107,7 +132,7 @@ class _ProductHeader extends StatelessWidget {
             Text(
               'AI identified product',
               style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onPrimaryContainer,
+                color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
             const SizedBox(height: 6),
@@ -115,7 +140,7 @@ class _ProductHeader extends StatelessWidget {
               title.isEmpty ? 'Unidentified product' : title,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onPrimaryContainer,
+                color: Colors.white,
               ),
             ),
             if (model.trim().isNotEmpty || capacity.trim().isNotEmpty) ...[
@@ -220,16 +245,16 @@ class _ResultCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 converted,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
             const SizedBox(height: 8),
             Text(
               'Last checked: ${_formatTimestamp(result.retrievedAt)}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             Align(
@@ -264,7 +289,7 @@ class _ResultCard extends StatelessWidget {
     if (amount == null) return null;
 
     if (result.currency == PriceParser.usd) {
-      return '${_formatDecimal(rate.usdToMmk(amount), 0)} MMK';
+      return '${rate.usdToMmk(amount).toInt()} MMK';
     }
     if (result.currency == PriceParser.mmk) {
       return '\$${_formatDecimal(rate.mmkToUsd(amount), 2)}';

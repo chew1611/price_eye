@@ -4,7 +4,7 @@ import test from 'node:test';
 import worker from '../src/index.js';
 
 const env = {
-  GEMINI_API_KEY: 'gemini-test-key',
+  GROQ_API_KEY: 'groq-test-key',
   TAVILY_API_KEY: 'tavily-test-key',
 };
 
@@ -126,7 +126,7 @@ test('POST /search calls Tavily and returns listing fields', async () => {
   ]);
 });
 
-test('POST /identify requires GEMINI_API_KEY', async () => {
+test('POST /identify requires GROQ_API_KEY', async () => {
   const response = await worker.fetch(
     request('/identify', {
       method: 'POST',
@@ -136,30 +136,30 @@ test('POST /identify requires GEMINI_API_KEY', async () => {
   );
 
   assert.equal(response.status, 500);
-  assert.equal((await response.json()).error, 'GEMINI_API_KEY is not configured.');
+  assert.equal((await response.json()).error, 'GROQ_API_KEY is not configured.');
 });
 
-test('POST /identify sends inline image data and parses fenced JSON', async () => {
+test('POST /identify sends image to Groq and parses JSON response', async () => {
   const response = await withFetch(
     async (url, init) => {
-      assert.match(url, /models\/gemini-2\.0-flash:generateContent\?key=gemini-test-key$/);
+      assert.equal(url, 'https://api.groq.com/openai/v1/chat/completions');
+      assert.equal(init.method, 'POST');
+      assert.equal(init.headers.Authorization, 'Bearer groq-test-key');
+
       const body = JSON.parse(init.body);
-      const parts = body.contents[0].parts;
-      assert.equal(parts[0].text.includes('Which model is this?'), true);
-      assert.deepEqual(parts[1].inline_data, {
-        mime_type: 'image/png',
-        data: 'AQID',
+      assert.equal(body.model, 'meta-llama/llama-4-scout-17b-16e-instruct');
+      const content = body.messages[0].content;
+      assert.equal(content[0].text.includes('Which model is this?'), true);
+      assert.deepEqual(content[1].image_url, {
+        url: 'data:image/png;base64,AQID',
       });
 
       return jsonResponse({
-        candidates: [
+        choices: [
           {
-            content: {
-              parts: [
-                {
-                  text: '```json\n{"brand":"Samsung","product_name":"Galaxy A54","model":"SM-A546E","capacity":"128GB","confidence":"high"}\n```',
-                },
-              ],
+            message: {
+              content:
+                '```json\n{"brand":"Samsung","product_name":"Galaxy A54","model":"SM-A546E","capacity":"128GB","confidence":"high"}\n```',
             },
           },
         ],
