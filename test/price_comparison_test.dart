@@ -14,7 +14,6 @@ PriceResult _result(
     title: title,
     url: url,
     description: description,
-    publishedDate: '',
     priceText: amount == null ? '' : '$amount $currency',
     amount: amount,
     currency: currency,

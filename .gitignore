@@ -38,6 +38,23 @@ server/.dev.vars
 /build/
 /coverage/
 
+# API Keys and sensitive config (never commit these!)
+.env
+.local.env
+**/.env**
+**/.env.*.secret
+**/api_keys.g.dart  # Generated if using json_annotation etc.
+# Groq API key - never commit this directly!
+# Use: flutter run --dart-define=GROQ_API_KEY=your_key_here
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
 # Symbolication related
 app.*.symbols
 

@@ -1,16 +1,17 @@
-import '../../../core/services/tavily_direct_service.dart';
+import '../../../core/services/groq_service.dart';
 import '../../../core/utils/price_parser.dart';
 import '../models/price_result.dart';
 
-/// Turns Tavily search snippets into [PriceResult]s.
+/// Turns Groq AI search results into [PriceResult]s.
 ///
-/// This layer deliberately keeps listings without a price: verification and
-/// filtering happen in [PriceComparisonService], and the result screen must
-/// remain useful even when only some listings state a price.
+/// Uses Groq's vision and language models to identify products from images
+/// and estimate market prices. No external API keys required beyond GROQ_API_KEY.
 class PriceSearchService {
-  PriceSearchService({required TavilyDirectService tavily}) : _tavily = tavily;
-
-  final TavilyDirectService _tavily;
+  /// Search for products using Groq AI.
+  ///
+  /// Constructs the query from the identified product fields and returns
+  /// a list of [PriceResult] listings.
+  PriceSearchService();
 
   Future<List<PriceResult>> searchProduct({
     required String brand,
@@ -18,38 +19,26 @@ class PriceSearchService {
     required String model,
     String capacity = '',
   }) async {
-    final query = [
-      brand,
-      productName,
-      model,
-      capacity,
-      'Myanmar',
-      'price',
-      'MMK',
-      'shop',
-    ].where((part) => part.trim().isNotEmpty).join(' ').replaceAll(
-      RegExp(r'\s+'),
-      ' ',
+    // Use Groq to estimate prices based on the product details
+    final priceEstimate = await GroqService.estimateProductPrices(
+      brand: brand.isNotEmpty ? brand : '',
+      productName: productName.isNotEmpty ? productName : '',
+      model: model.isNotEmpty ? model : '',
+      capacity: capacity.isNotEmpty ? capacity : '',
     );
 
-    final rawResults = await _tavily.search(query: query);
     final retrievedAt = DateTime.now();
 
     final results = <PriceResult>[];
-    for (final raw in rawResults) {
-      final title = (raw['title'] ?? '').toString().trim();
-      final url = (raw['url'] ?? '').toString().trim();
+    for (final estimate in priceEstimate) {
+      final title = estimate['title'] ?? '';
+      final url = estimate['url'] ?? '';
       if (title.isEmpty || url.isEmpty) continue;
 
-      final description = (raw['content'] ?? raw['description'] ?? '')
-          .toString()
-          .trim();
-      final publishedDate =
-          (raw['published_date'] ?? raw['publishedDate'] ?? '')
-              .toString()
-              .trim();
+      final description = estimate['description'] ?? '';
+      final publishedDate = estimate['publishedDate'] ?? '';
 
-      final parsed = PriceParser.parse('$title\n$description');
+      final parsed = PriceParser.parse(title);
       results.add(
         PriceResult(
           title: title,
@@ -59,7 +48,7 @@ class PriceSearchService {
           priceText: parsed?.raw ?? '',
           amount: parsed?.amount,
           currency: parsed?.currency ?? '',
-          modelMatched: false,
+          modelMatched: estimate['modelMatched'] ?? false,
           retrievedAt: retrievedAt,
           shopName: _shopNameFromUrl(url),
         ),

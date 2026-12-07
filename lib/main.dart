@@ -25,12 +25,16 @@ class PriceEyeApp extends StatelessWidget {
       title: 'PriceEye',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: AppColors.background,
+        // Use the soft pastel lavender gradient as the base theme
+        scaffoldBackgroundColor: const Color(0xFFB8C0FF),
         useMaterial3: true,
+        // Set up color scheme from the gradient colors
+        colorScheme: ColorScheme.light(
+          surface: AppColors.glassSurface,
+          primary: AppColors.iridescentCyan,
+          onPrimary: AppColors.textDarkSlate,
+          onSurface: AppColors.textDarkSlate,
+        ),
       ),
       home: HomeScreen(),
     );

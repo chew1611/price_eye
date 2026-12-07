@@ -6,20 +6,20 @@ class PriceResult {
     required this.title,
     required this.url,
     required this.description,
-    required this.publishedDate,
+    this.publishedDate,
     required this.priceText,
     required this.amount,
     required this.currency,
     required this.modelMatched,
     required this.retrievedAt,
     this.shopName = '',
+    this.model = '',
   });
 
   final String title;
   final String url;
   final String description;
-  final String publishedDate;
-
+  final DateTime? publishedDate;
   /// The exact price text found in the source listing.
   final String priceText;
   final double? amount;
@@ -27,6 +27,8 @@ class PriceResult {
   final bool modelMatched;
   final DateTime retrievedAt;
   final String shopName;
+  /// The product model identifier (e.g., WH-1000XM5)
+  final String model;
 
   bool get hasPrice => amount != null && amount! > 0 && currency.isNotEmpty;
 
@@ -44,13 +46,14 @@ class PriceResult {
     String? title,
     String? url,
     String? description,
-    String? publishedDate,
+    DateTime? publishedDate,
     String? priceText,
     double? amount,
     String? currency,
     bool? modelMatched,
     DateTime? retrievedAt,
     String? shopName,
+    String? model,
   }) {
     return PriceResult(
       title: title ?? this.title,
@@ -63,6 +66,7 @@ class PriceResult {
       modelMatched: modelMatched ?? this.modelMatched,
       retrievedAt: retrievedAt ?? this.retrievedAt,
       shopName: shopName ?? this.shopName,
+      model: model ?? this.model,
     );
   }
 
